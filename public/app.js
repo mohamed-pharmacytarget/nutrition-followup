@@ -37,6 +37,44 @@ function printSheet(which) {
   setTimeout(() => { delete document.body.dataset.printTarget; }, 500);
 }
 
+// ---------- Meal plans (خطة وجبات اليوم) ----------
+// Menus are written for an ~1800 kcal reference day and scaled to the client's
+// own daily target, so the printed sheet always matches their calories.
+const MEAL_BASE = 1800;
+const MEAL_LABELS = { breakfast: 'الفطار', lunch: 'الغدا', dinner: 'العشا', snack: 'سناك' };
+const MEAL_ORDER = ['breakfast', 'lunch', 'dinner', 'snack'];
+const COUNTABLE_UNITS = ['بيضة', 'قطعة', 'حبة', 'شريحة', 'علبة'];
+function formatQty(q, u) {
+  if (!q || q <= 0) return '—';
+  if (COUNTABLE_UNITS.includes(u)) return `${Math.max(1, Math.round(q))}`;
+  const r = Math.round(q * 2) / 2;
+  if (r <= 0) return '—';
+  const whole = Math.floor(r);
+  if (r - whole === 0.5) return whole === 0 ? 'نصف' : `${whole} ونصف`;
+  return `${whole}`;
+}
+function mealPlanHtml(diet, targetCal) {
+  if (!diet) return '<p class="muted">لم يتم تحديد نظام بعد.</p>';
+  const menus = diet.menus || null;
+  if (!menus) return '<p class="muted">لا توجد خطة وجبات لهذا النظام بعد.</p>';
+  const target = targetCal && targetCal > 0 ? targetCal : MEAL_BASE;
+  const isReference = !(targetCal && targetCal > 0);
+  const f = target / MEAL_BASE;
+  let html = isReference ? '<p class="warn">الكميات على أساس يوم 1800 سعرة — كمّل بيانات العميل عشان تتظبط على هدفه.</p>' : '';
+  for (const m of MEAL_ORDER) {
+    const items = (menus[m] || []).map(it => ({ ...it, q: Math.round(it.q * f * 4) / 4 }));
+    if (!items.length) continue;
+    const kcal = Math.round(items.reduce((s, it) => s + it.q * it.k, 0) / 10) * 10;
+    html += `<h3>${MEAL_LABELS[m]} — ≈ ${fmt(kcal, 0)} سعرة</h3><ul>${items.map(it => `<li>${formatQty(it.q, it.u)} ${esc(it.u)} ${esc(it.n)}</li>`).join('')}</ul>`;
+  }
+  if (menus.fasting && menus.fasting.length) {
+    const fkcal = Math.round(menus.fasting.reduce((s, it) => s + it.q * it.k, 0) / 10) * 10;
+    html += `<h3>يوم الصيام (يومان في الأسبوع) — ≈ ${fmt(fkcal, 0)} سعرة</h3><ul>${menus.fasting.map(it => `<li>${formatQty(it.q, it.u)} ${esc(it.u)} ${esc(it.n)}</li>`).join('')}</ul>`;
+  }
+  if (diet.tip) html += `<p class="muted">💡 ${esc(diet.tip)}</p>`;
+  return html;
+}
+
 // ---------- Login ----------
 $('#login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -140,6 +178,7 @@ function bindView() {
 async function acceptRecommendation(el) {
   const dietId = el.dataset.diet;
   const suggested = Number(el.dataset.calories) || 0;
+  if (!suggested) { alert('أدخل السن والوزن والطول للعميل الأول عشان نحسب سعراته'); return; }
   // No preliminary GET: on Vercel a read can hit a stale instance and 404 right
   // after the client was added. Send absolute calories; the server force-syncs.
   await api('/api/clients/' + clientId + '/apply-adjustment', {
@@ -336,7 +375,9 @@ async function renderClient(id) {
       ${rec.alternatives.length ? `<p class="muted">بدائل مناسبة: ${rec.alternatives.map(a => esc(a.name)).join('، ')}</p>` : ''}
       <h3>شرح النظام</h3>
       ${dietExplainHtml(dietById(rec.diet_id))}
-      <button data-action="accept-rec" data-diet="${rec.diet_id}" data-calories="${rec.suggested_calories || 0}">قبول الترشيح</button>
+      ${rec.suggested_calories
+        ? `<button data-action="accept-rec" data-diet="${rec.diet_id}" data-calories="${rec.suggested_calories}">قبول الترشيح</button>`
+        : '<p class="warn">عشان تحفظ الترشيح: أدخل السن والوزن والطول للعميل الأول من «تعديل بيانات العميل».</p>'}
       <label style="display:inline-block;margin-right:10px">أو اختر نظامًا آخر:
         <select id="manual-diet" style="width:auto;display:inline-block">
           ${diets.map(x => `<option value="${x.id}" ${x.id === c.diet_id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}
@@ -421,9 +462,9 @@ async function renderClient(id) {
     <p style="text-align:center" class="muted">عيادة التغذية — د. محمد ماهر | الجمعة ${esc(d.next_friday)}</p>
     <div class="kv"><span>العميل</span><b>${esc(c.name)}</b></div>
     <div class="kv"><span>النظام</span><b>${esc(dietName(c.diet_id))}</b></div>
-    <div class="kv"><span>السعرات اليومية</span><b>${fmt(c.calories, 0)} سعرة/يوم</b></div>
-    <h3>شرح بسيط للنظام</h3>
-    ${dietExplainHtml(dietById(c.diet_id)) || '<p class="muted">لم يتم تحديد نظام بعد.</p>'}
+    <div class="kv"><span>السعرات اليومية</span><b>${c.calories ? fmt(c.calories, 0) + ' سعرة/يوم' : '—'}</b></div>
+    <h3>وجبات اليوم</h3>
+    ${mealPlanHtml(dietById(c.diet_id), c.calories)}
     <p class="muted">الجمعة القادمة: ${esc(d.next_friday)}</p>
     <p class="sig">د. محمد ماهر<br><span dir="ltr">Pharmacist</span></p>
   </div>

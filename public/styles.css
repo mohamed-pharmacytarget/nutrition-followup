@@ -56,7 +56,9 @@ th{background:#f2f4f7}
   .brand,#tabs,.topbar,button,#login-card,.no-print{display:none !important}
   main{padding:0;max-width:none}
   .card{box-shadow:none;border:0;padding:0}
-  .weekly-sheet{border:1px solid #333}
+  .weekly-sheet,.diet-sheet{border:1px solid #333}
   #view>*:not(.print-only){display:none !important}
   #view>.print-only{display:block !important}
+  body[data-print-target="weekly"] .diet-sheet{display:none !important}
+  body[data-print-target="diet"] .weekly-sheet{display:none !important}
 }

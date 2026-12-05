@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>متابعة التغذية — د. محمد ماهر</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="brand">
+  <div class="brand-text">متابعة التغذية — د. محمد ماهر</div>
+  <div class="brand-sub">عيادة التغذية الأسبوعية — كل جمعة في الصيدلية</div>
+</header>
+<main id="app">
+  <div class="card" id="login-card">
+    <h1>متابعة التغذية</h1>
+    <p class="muted">نظام متابعة عملاء التغذية — بيانات العملاء محفوظة على الخادم ومتزامنة بين الأجهزة.</p>
+    <form id="login-form">
+      <label>اسم المستخدم <input id="username" autocomplete="username" required></label>
+      <label>كلمة المرور <input id="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">دخول</button>
+      <p id="login-error" class="error"></p>
+    </form>
+    <p class="muted small">الدخول بحسابك الخاص فقط. لا توجد أي بيانات ظاهرة من غير تسجيل الدخول.</p>
+  </div>
+  <div id="dashboard" hidden>
+    <div class="topbar">
+      <span id="who"></span>
+      <button id="logout-btn" class="secondary">تسجيل الخروج</button>
+    </div>
+    <nav id="tabs"></nav>
+    <section id="view"></section>
+  </div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

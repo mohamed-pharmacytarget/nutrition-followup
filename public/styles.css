@@ -1,0 +1,62 @@
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;margin:0;background:#f4f6f8;color:#1c2733}
+.brand{background:#0b5e3a;color:#fff;text-align:center;padding:16px 10px}
+.brand-text{font-size:22px;font-weight:700;line-height:1.6}
+.brand-sub{font-size:14px;opacity:.9}
+main{max-width:1000px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:12px;padding:20px;margin-bottom:16px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+h1{font-size:22px;margin:0 0 8px}
+h2{font-size:18px;margin:0 0 12px}
+h3{font-size:16px;margin:16px 0 8px}
+.muted{color:#667085}
+.small{font-size:13px}
+.error{color:#b42318}
+.ok{color:#067647}
+label{display:block;margin:10px 0;font-weight:600}
+input,select,textarea{width:100%;padding:10px;margin-top:4px;border:1px solid #cfd6dd;border-radius:8px;font-size:15px}
+button{background:#0b5e3a;color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:15px;cursor:pointer;margin:4px 2px}
+button.secondary{background:#e4e7ec;color:#1c2733}
+button.danger{background:#b42318}
+button:disabled{opacity:.5;cursor:default}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+#tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#tabs button{background:#fff;color:#0b5e3a;border:1px solid #0b5e3a}
+#tabs button.active{background:#0b5e3a;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:#f0f7f2;border:1px solid #cfe6d8;border-radius:10px;padding:12px;text-align:center}
+.stat b{display:block;font-size:22px}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border:1px solid #e4e7ec;padding:8px;text-align:right;font-size:14px}
+th{background:#f2f4f7}
+.badge{display:inline-block;background:#eef4ff;border-radius:20px;padding:2px 10px;font-size:13px}
+.badge.green{background:#dcfae6;color:#067647}
+.badge.yellow{background:#fef0c7;color:#b54708}
+.badge.red{background:#fee4e2;color:#b42318}
+.badge.grey{background:#f2f4f7;color:#475467}
+.problem{background:#fef3f2;border:1px solid #fecdca;border-radius:10px;padding:12px;margin:8px 0}
+.good{background:#ecfdf3;border:1px solid #a6f4c5;border-radius:10px;padding:12px;margin:8px 0}
+.warn{background:#fffaeb;border:1px solid #fedf89;border-radius:10px;padding:12px;margin:8px 0}
+.rec{background:#f0f7f2;border:1px solid #0b5e3a;border-radius:10px;padding:14px;margin:10px 0}
+.rec b{font-size:17px}
+.checks{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}
+.checks label{display:inline-flex;align-items:center;gap:5px;font-weight:400;margin:0}
+.checks input{width:auto;margin:0}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.diet-card{border:1px solid #e4e7ec;border-radius:10px;padding:14px;margin-bottom:10px}
+.diet-card h3{margin-top:0}
+.kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #e4e7ec;font-size:15px}
+.kv:last-child{border-bottom:0}
+@media(max-width:600px){.brand-text{font-size:18px}main{padding:10px}.form-row{grid-template-columns:1fr}}
+/* الورقة الأسبوعية القابلة للطباعة */
+.weekly-sheet{border:2px solid #0b5e3a;border-radius:12px;padding:18px;background:#fff}
+.weekly-sheet h2{text-align:center}
+.weekly-sheet .sig{margin-top:24px;text-align:left;font-weight:700}
+@media print {
+  body{background:#fff}
+  .brand,#tabs,.topbar,button,#login-card,.no-print{display:none !important}
+  main{padding:0;max-width:none}
+  .card{box-shadow:none;border:0;padding:0}
+  .weekly-sheet{border:1px solid #333}
+  #view>*:not(.print-only){display:none !important}
+  #view>.print-only{display:block !important}
+}

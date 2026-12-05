@@ -409,11 +409,14 @@ app.use((req, res, next) => {
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Blob sync: reload a newer snapshot before any API call; persist after mutations.
+// Force-sync on every API call (not just mutations): on Vercel a request can land
+// on a different instance than the one that wrote, so a read must never trust a
+// stale in-memory snapshot (a client added seconds ago must be visible at once).
 app.use('/api', async (req, res, next) => {
   if (!blobEnabled) return next();
   try {
     const mutating = ['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method);
-    await syncFromBlob({ force: mutating });
+    await syncFromBlob({ force: true });
     if (mutating) {
       const origJson = res.json.bind(res);
       const origSend = res.send.bind(res);
@@ -607,7 +610,9 @@ app.post('/api/clients/:id/apply-adjustment', requireAuth, (req, res) => {
   const delta = Number(b.calorie_delta) || 0;
   const dietId = b.diet_id ? String(b.diet_id) : client.diet_id;
   if (dietId && !dietById(dietId)) return res.status(400).json({ error: 'النظام غير موجود' });
-  const newCalories = (client.calories || suggestedCalories(client) || 0) + delta;
+  const newCalories = (b.calories !== undefined && b.calories !== null && Number(b.calories) > 0)
+    ? Number(b.calories)
+    : (client.calories || suggestedCalories(client) || 0) + delta;
   const maxVersion = db.prepare('SELECT COALESCE(MAX(version),0) v FROM plans WHERE client_id=?').get(client.id).v;
   db.prepare('UPDATE plans SET active=0 WHERE client_id=?').run(client.id);
   db.prepare('INSERT INTO plans (client_id, version, diet_id, calories, note) VALUES (?, ?, ?, ?, ?)')

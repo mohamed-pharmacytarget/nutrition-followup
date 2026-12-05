@@ -20,6 +20,22 @@ const ACT_LABELS = { low: 'قليل', moderate: 'متوسط', high: 'عالٍ' }
 const VERDICT_BADGE = { progressing: ['green', 'بيتقدم'], plateau: ['yellow', 'ثابت'], regressing: ['red', 'بيتراجع'], too_fast: ['red', 'أسرع من الآمن'], no_data: ['grey', 'لا توجد متابعات'] };
 function verdictBadge(v) { const [cls, label] = VERDICT_BADGE[v] || ['grey', v]; return `<span class="badge ${cls}">${label}</span>`; }
 function dietName(id) { const d = diets.find(x => x.id === id); return d ? d.name : (id || '—'); }
+function dietById(id) { return diets.find(x => x.id === id) || null; }
+function dietExplainHtml(d) {
+  if (!d) return '';
+  return `<div class="diet-explain">
+    <p><b>المبدأ:</b> ${esc(d.principle)}</p>
+    <p><b>المسموح:</b> ${esc(d.allowed)}</p>
+    <p><b>الممنوع:</b> ${esc(d.forbidden)}</p>
+    <p><b>ينفع لمين:</b> ${esc(d.forWhom)}</p>
+    <p><b>احذر:</b> ${esc(d.avoid)}</p>
+  </div>`;
+}
+function printSheet(which) {
+  document.body.dataset.printTarget = which;
+  window.print();
+  setTimeout(() => { delete document.body.dataset.printTarget; }, 500);
+}
 
 // ---------- Login ----------
 $('#login-form').addEventListener('submit', async (e) => {
@@ -71,7 +87,8 @@ function bindView() {
       try {
         if (a === 'open-client') { clientId = el.dataset.id; view.innerHTML = await renderClient(clientId); bindView(); }
         else if (a === 'back-clients') { await showTab('clients'); }
-        else if (a === 'print-sheet') { window.print(); }
+        else if (a === 'print-sheet') { printSheet('weekly'); }
+        else if (a === 'print-diet') { printSheet('diet'); }
         else if (a === 'accept-rec') { await acceptRecommendation(el); }
         else if (a === 'apply-rec') { await applyRecommendation(el); }
         else if (a === 'delete-client') { if (confirm('حذف العميل نهائيًا؟')) { await api('/api/clients/' + el.dataset.id, { method: 'DELETE' }); await showTab('clients'); } }
@@ -123,11 +140,11 @@ function bindView() {
 async function acceptRecommendation(el) {
   const dietId = el.dataset.diet;
   const suggested = Number(el.dataset.calories) || 0;
-  const detail = await api('/api/clients/' + clientId);
-  const current = detail.client.calories || suggested;
+  // No preliminary GET: on Vercel a read can hit a stale instance and 404 right
+  // after the client was added. Send absolute calories; the server force-syncs.
   await api('/api/clients/' + clientId + '/apply-adjustment', {
     method: 'POST',
-    body: JSON.stringify({ diet_id: dietId, calorie_delta: suggested - current, note: 'قبول ترشيح النظام التلقائي' }),
+    body: JSON.stringify({ diet_id: dietId, calories: suggested, note: 'قبول ترشيح النظام التلقائي' }),
   });
   const view = $('#view');
   view.innerHTML = await renderClient(clientId); bindView();
@@ -317,6 +334,8 @@ async function renderClient(id) {
       ${rec.warning ? `<p class="warn">${esc(rec.warning)}</p>` : ''}
       <p class="muted">السعرات المقترحة: <b>${fmt(rec.suggested_calories, 0)}</b> سعرة/يوم — النظام الحالي: ${esc(dietName(c.diet_id))}</p>
       ${rec.alternatives.length ? `<p class="muted">بدائل مناسبة: ${rec.alternatives.map(a => esc(a.name)).join('، ')}</p>` : ''}
+      <h3>شرح النظام</h3>
+      ${dietExplainHtml(dietById(rec.diet_id))}
       <button data-action="accept-rec" data-diet="${rec.diet_id}" data-calories="${rec.suggested_calories || 0}">قبول الترشيح</button>
       <label style="display:inline-block;margin-right:10px">أو اختر نظامًا آخر:
         <select id="manual-diet" style="width:auto;display:inline-block">
@@ -385,7 +404,6 @@ async function renderClient(id) {
     <div class="kv"><span>الوزن الأسبوع الماضي</span><b>${prev ? fmt(prev.weight_kg) + ' كجم' : '—'}</b></div>
     <div class="kv"><span>التغير هذا الأسبوع</span><b>${last && prev ? fmt(last.weight_kg - prev.weight_kg) + ' كجم' : '—'}</b></div>
     <div class="kv"><span>التغير الكلي</span><b>${fmt(an.total_change)} كجم</b></div>
-    <div class="kv"><span>محيط الخصر</span><b>${fmt(an.last_waist)} سم ${an.waist_change !== null ? '(التغير: ' + fmt(an.waist_change) + ' سم)' : ''}</b></div>
     <div class="kv"><span>BMI</span><b>${fmt(an.bmi)}</b></div>
     <div class="kv"><span>نسبة الالتزام</span><b>${fmt(an.adherence, 0)}%</b></div>
     <h3>قرار الجلسة</h3>
@@ -396,10 +414,22 @@ async function renderClient(id) {
     <p>________________________________________________________</p>
     <p>________________________________________________________</p>
     <p class="muted">الجمعة القادمة: ${esc(d.next_friday)}</p>
-    <p class="sig">الصيدلي محمد ماهر</p>
+    <p class="sig">د. محمد ماهر<br><span dir="ltr">Pharmacist</span></p>
+  </div>
+  <div class="card diet-sheet print-only" id="diet-sheet">
+    <h2>ورقة النظام الغذائي</h2>
+    <p style="text-align:center" class="muted">عيادة التغذية — د. محمد ماهر | الجمعة ${esc(d.next_friday)}</p>
+    <div class="kv"><span>العميل</span><b>${esc(c.name)}</b></div>
+    <div class="kv"><span>النظام</span><b>${esc(dietName(c.diet_id))}</b></div>
+    <div class="kv"><span>السعرات اليومية</span><b>${fmt(c.calories, 0)} سعرة/يوم</b></div>
+    <h3>شرح بسيط للنظام</h3>
+    ${dietExplainHtml(dietById(c.diet_id)) || '<p class="muted">لم يتم تحديد نظام بعد.</p>'}
+    <p class="muted">الجمعة القادمة: ${esc(d.next_friday)}</p>
+    <p class="sig">د. محمد ماهر<br><span dir="ltr">Pharmacist</span></p>
   </div>
   <div class="card no-print">
     <button data-action="print-sheet">🖨️ طباعة الورقة الأسبوعية</button>
+    <button data-action="print-diet" class="secondary">🖨️ طباعة ورقة النظام</button>
   </div>`;
 }
 
